@@ -23,3 +23,12 @@ con = duckdb.connect("mlperf.duckdb")
 for script in sorted(pathlib.Path("sql").glob("*.sql")):
     print("running", script)
     con.execute(script.read_text())
+
+print(con.sql("SELECT status, count(*) AS n_rows FROM token_rows GROUP BY ALL ORDER BY n_rows DESC"))
+print(con.sql("FROM checks"))
+con.execute("COPY clean_results TO 'data/clean_results.csv' (HEADER)")
+
+failed = con.execute("SELECT count(*) FROM checks WHERE bad_rows > 0").fetchone()[0]
+if failed:
+    raise SystemExit(f"{failed} check(s) failed")
+print("All checks passed. Wrote data/clean_results.csv")
