@@ -1,0 +1,8 @@
+{
+  "ridge|unseen_gpu": "gap {'alpha': 100}",
+  "ridge|random": "gap {'alpha': 10}",
+  "random forest|unseen_gpu": "gap {'min_samples_leaf': 1, 'max_features': 0.33}",
+  "random forest|random": "gap {'min_samples_leaf': 1, 'max_features': 0.33}",
+  "gradient boosting|unseen_gpu": "gap {'max_leaf_nodes': 12, 'learning_rate': 0.05}",
+  "gradient boosting|random": "gap {'max_leaf_nodes': 12, 'learning_rate': 0.1}"
+}
