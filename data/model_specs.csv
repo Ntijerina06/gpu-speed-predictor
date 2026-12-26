@@ -1,0 +1,11 @@
+model_id,params_b,active_params_b,source_url,notes
+gpt-j-6b,6,6,https://raw.githubusercontent.com/kingoflolz/mesh-transformer-jax/master/README.md,
+llama2-70b,70,70,https://raw.githubusercontent.com/meta-llama/llama-models/main/models/llama2/MODEL_CARD.md,
+llama3-70b,70,70,https://raw.githubusercontent.com/meta-llama/llama-models/main/models/llama3_1/MODEL_CARD.md,Llama 3.1 70B and 3.3 70B
+llama3.1-8b,8,8,https://raw.githubusercontent.com/meta-llama/llama-models/main/models/llama3_1/MODEL_CARD.md,"Includes DeepSeek-R1-Distill-Llama-8B, which is built on Llama-3.1-8B"
+llama3.1-405b,405,405,https://raw.githubusercontent.com/meta-llama/llama-models/main/models/llama3_1/MODEL_CARD.md,
+llama3.1-405b-pruned,,,https://raw.githubusercontent.com/mlcommons/inference_results_v5.1/main/open/AMD/measurements/8xMI355X_2xEPYC_9575F/llama3_1-405b_pruned/Offline/README.md,AMD removed some layers; no parameter count is published
+mixtral-8x7b,47,13,https://export.arxiv.org/abs/2401.04088,Mixture of experts
+deepseek-r1,671,37,https://raw.githubusercontent.com/deepseek-ai/DeepSeek-R1/main/README.md,Mixture of experts
+deepseek-v3,671,37,https://raw.githubusercontent.com/deepseek-ai/DeepSeek-V3/main/README.md,Mixture of experts
+gpt-oss-120b,117,5.1,https://raw.githubusercontent.com/openai/gpt-oss/main/README.md,Mixture of experts

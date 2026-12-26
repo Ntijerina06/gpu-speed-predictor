@@ -1,0 +1,4 @@
+result_id,dtype_raw,reason,evidence_url
+5.0-0046,fp16,"Its own file lists quantization, and it matches Dell's fp8 speed on the same GPU",https://raw.githubusercontent.com/mlcommons/inference_results_v5.0/main/closed/HPE/measurements/HPE_ProLiant_DL380a_L40S_PCIe_48GBx8_TRT_9.0/llama2-70b-99/Offline/HPE_ProLiant_DL380a_L40S_PCIe_48GBx8_TRT_9.0_Offline.json
+5.0-5667,fp16,70B in fp16 needs 140 GB but the device has 128 GB; its own file lists quantization,https://raw.githubusercontent.com/mlcommons/inference_results_v5.0/main/open/NVIDIA/measurements/Thor_TRT/llama2-70b-99/Offline/Thor_TRT_Offline.json
+5.0-5668,fp16,70B in fp16 needs 140 GB but the device has 128 GB; its own file lists quantization,https://raw.githubusercontent.com/mlcommons/inference_results_v5.0/main/open/NVIDIA/measurements/Thor_TRT/llama2-70b-99/Offline/Thor_TRT_Offline.json
