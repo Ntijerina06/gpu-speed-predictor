@@ -2,13 +2,14 @@
 
 **Question:** can we predict how fast a GPU runs a large language model (tokens per second per GPU) if the model has never seen that GPU?
 
-**Status:** Stage 1 of 7 done: data collected, cleaned and checked. No predictions yet.
+**Status:** Stages 1 and 2 of 7 done: data cleaned, explored, and simple baselines set. No machine learning yet.
 
 ## Rebuild it
 
 ```bash
 pip install -r requirements.txt
 python build.py                  # download, clean, check, and write data/clean_results.csv
+python explore.py                # answer five questions, score the baselines, draw the charts
 python verify_against_logs.py    # optional: compare 120 rows with the raw MLPerf logs
 ```
 
@@ -21,6 +22,8 @@ python verify_against_logs.py    # optional: compare 120 rows with the raw MLPer
 | `sql/01_load.sql` | Loads the three MLPerf files unchanged |
 | `sql/02_clean.sql` | All the cleaning. Every row keeps a status, so nothing vanishes silently |
 | `sql/03_checks.sql` | The 10 checks |
+| `sql/04_baselines.sql` | Three simple predictions, each blind to the GPU it predicts |
+| `explore/`, `explore.py`, `charts/` | Stage 2: five SQL questions and three charts |
 | `data/clean_results.csv` | The clean table: one row per real benchmark run |
 | `data/gpu_specs.csv` | Specs for 24 GPUs, with a source URL for every value |
 | `data/gpu_aliases.csv`, `data/model_specs.csv` | Standard GPU names; model sizes with sources |
@@ -38,6 +41,20 @@ python verify_against_logs.py    # optional: compare 120 rows with the raw MLPer
 | More than one GPU type in the system | −12 |
 | **Clean rows** (23 GPU types, 10 models) | **878** |
 
+## Baselines to beat
+
+Error is the median of |predicted / actual - 1| on GPUs the baseline has not seen, over the 867 rows all three can score.
+
+| Baseline | Median error |
+|---|---:|
+| Typical speed of other GPUs on the same model and scenario | 42.1% |
+| Formula from memory bandwidth and FP16 compute, one constant per scenario | 76.3% |
+| Same formula, one constant per model and scenario | **17.1%** |
+
+The third was added after seeing that the second misses by a steady factor per model. Different vendors running the same GPU and setup typically differ by about 0.8%, which is the noise floor.
+
+![Baseline error by GPU](charts/3_baseline_error_by_gpu.png)
+
 ## Decisions that matter
 
 - **GPU count** is cards per node × nodes × GPUs per card. Intel's "Dual" B60 holds two GPUs, and two AMD clusters had partly empty nodes.
@@ -48,6 +65,7 @@ python verify_against_logs.py    # optional: compare 120 rows with the raw MLPer
 
 ## Known problems
 
+- **The one RTX 4090 row is an extreme outlier.** It ran an 8B model at 44.7 tokens/s per GPU using reference code. The best baseline predicts about 30 times that.
 - **Server and Interactive speeds are not measured maximums.** The submitter picks a request rate and must meet a latency limit at that rate. In 467 of the 476 rows, the finished rate is within 5% of the requested one. Two vendors report exactly 1,246.79 tokens/s because both chose 1.9 queries/s.
 - **Most rows have a near-twin.** 714 of 878 have another system with the same GPU, model, scenario and precision within 5%. A random train/test split would mostly test on copies.
 - **Eight v5.1 rows are left out over a wrong unit.** They are labelled `Queries/s`, but all eight logs show tokens/s. See the view `mislabelled_rows`.
