@@ -1,0 +1,9 @@
+setup,concurrency,predicted_tokens_per_s,low_80,high_80,low_90,high_90
+Qwen/Qwen2.5-1.5B-Instruct,4,466.3,272.7,797.4,95.7,2270.6
+Qwen/Qwen2.5-1.5B-Instruct,32,466.3,272.7,797.4,95.7,2270.6
+Qwen/Qwen2.5-3B-Instruct,4,240.2,140.5,410.8,49.3,1169.8
+Qwen/Qwen2.5-3B-Instruct,32,240.2,140.5,410.8,49.3,1169.8
+Qwen/Qwen2.5-7B-Instruct-AWQ,4,439.9,257.2,752.3,90.3,2142.2
+Qwen/Qwen2.5-7B-Instruct-AWQ,32,439.9,257.2,752.3,90.3,2142.2
+hugging-quants/Meta-Llama-3.1-8B-Instruct-AWQ-INT4,4,336.5,196.8,575.4,69.1,1638.6
+hugging-quants/Meta-Llama-3.1-8B-Instruct-AWQ-INT4,32,336.5,196.8,575.4,69.1,1638.6
