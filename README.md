@@ -1,0 +1,60 @@
+# GPU Speed Predictor
+
+**Question:** can we predict how fast a GPU runs a large language model (tokens per second per GPU) if the model has never seen that GPU?
+
+**Status:** Stage 1 of 7 done: data collected, cleaned and checked. No predictions yet.
+
+## Rebuild it
+
+```bash
+pip install -r requirements.txt
+python build.py                  # download, clean, check, and write data/clean_results.csv
+python verify_against_logs.py    # optional: compare 120 rows with the raw MLPerf logs
+```
+
+`build.py` stops with an error if any of its 10 checks fails.
+
+## What's here
+
+| Path | What it is |
+|---|---|
+| `sql/01_load.sql` | Loads the three MLPerf files unchanged |
+| `sql/02_clean.sql` | All the cleaning. Every row keeps a status, so nothing vanishes silently |
+| `sql/03_checks.sql` | The 10 checks |
+| `data/clean_results.csv` | The clean table: one row per real benchmark run |
+| `data/gpu_specs.csv` | Specs for 24 GPUs, with a source URL for every value |
+| `data/gpu_aliases.csv`, `data/model_specs.csv` | Standard GPU names; model sizes with sources |
+| `data/label_fixes.csv` | Four precision labels shown to be wrong, with evidence |
+| `notebooks/01_kaggle_t4_check.ipynb` | Tests what a free Kaggle T4 can run |
+
+## From raw to clean
+
+| Rows | Count |
+|---|---:|
+| All results, MLPerf Inference v5.0, v5.1 and v6.0 | 19,422 |
+| Measured in tokens/s | 1,334 |
+| Near-duplicates of another row | −408 |
+| Run on a CPU, no GPU | −36 |
+| More than one GPU type in the system | −12 |
+| **Clean rows** (23 GPU types, 10 models) | **878** |
+
+## Decisions that matter
+
+- **GPU count** is cards per node × nodes × GPUs per card. Intel's "Dual" B60 holds two GPUs, and two AMD clusters had partly empty nodes.
+- **The real model** comes from `UsedModel`, not `Model`: some entries run an 8B model filed under a 70B benchmark.
+- **Near-duplicates** are the same run filed once per accuracy tier. The strictest tier is kept.
+- **FP16 speeds are without sparsity.** NVIDIA usually prints the sparse figure, which is twice as high. `fp16_basis` says how each number was obtained.
+- **Model size** in `weights_gb` counts weights only, so it is a lower bound on memory needed.
+
+## Known problems
+
+- **Server and Interactive speeds are not maximums.** They equal the request rate the submitter chose, provided it met the latency limit. Two vendors report exactly 1,246.79 tokens/s because both chose 1.9 queries/s.
+- **Most rows have a near-twin.** 714 of 878 have another system with the same GPU, model, scenario and precision within 5%. A random train/test split would mostly test on copies.
+- **Eight v5.1 rows are left out over a wrong unit.** They are labelled `Queries/s`, but all eight logs show tokens/s. See the view `mislabelled_rows`.
+- **Three of 1,298 published GPU results disagree with their own log.** Two are off by 0.7% (5.0-0060) and one by 25% (5.0-0080). The published value is kept.
+- **Ten rows have an unknown model size or precision.** Three GPU specs are blank because no source publishes them.
+- **Some GPUs have very few rows:** RTX 4090 has one; Arc Pro B50 and Jetson Thor have two each.
+
+## Credit
+
+Benchmark data: [MLPerf Inference](https://mlcommons.org/benchmarks/inference-datacenter/) results by MLCommons and its submitters, Apache License 2.0. This is an independent project, not an MLCommons result.
