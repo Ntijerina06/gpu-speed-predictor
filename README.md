@@ -48,11 +48,11 @@ python verify_against_logs.py    # optional: compare 120 rows with the raw MLPer
 
 ## Known problems
 
-- **Server and Interactive speeds are not maximums.** They equal the request rate the submitter chose, provided it met the latency limit. Two vendors report exactly 1,246.79 tokens/s because both chose 1.9 queries/s.
+- **Server and Interactive speeds are not measured maximums.** The submitter picks a request rate and must meet a latency limit at that rate. In 467 of the 476 rows, the finished rate is within 5% of the requested one. Two vendors report exactly 1,246.79 tokens/s because both chose 1.9 queries/s.
 - **Most rows have a near-twin.** 714 of 878 have another system with the same GPU, model, scenario and precision within 5%. A random train/test split would mostly test on copies.
 - **Eight v5.1 rows are left out over a wrong unit.** They are labelled `Queries/s`, but all eight logs show tokens/s. See the view `mislabelled_rows`.
 - **Three of 1,298 published GPU results disagree with their own log.** Two are off by 0.7% (5.0-0060) and one by 25% (5.0-0080). The published value is kept.
-- **Ten rows have an unknown model size or precision.** Three GPU specs are blank because no source publishes them.
+- **Ten rows have an unknown model size or precision.** Three GPU specs are blank because I found no comparable published figure.
 - **Some GPUs have very few rows:** RTX 4090 has one; Arc Pro B50 and Jetson Thor have two each.
 
 ## Credit
