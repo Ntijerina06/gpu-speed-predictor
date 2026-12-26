@@ -2,7 +2,7 @@
 
 **Question:** can we predict how fast a GPU runs a large language model (tokens per second per GPU) if the model has never seen that GPU?
 
-**Status:** Stages 1 and 2 of 7 done: data cleaned, explored, and simple baselines set. No machine learning yet.
+**Status:** Stages 1 to 4 of 7 done. T4 predictions are locked in and waiting for the real benchmark.
 
 ## Rebuild it
 
@@ -10,6 +10,11 @@
 pip install -r requirements.txt
 python build.py                  # download, clean, check, and write data/clean_results.csv
 python explore.py                # answer five questions, score the baselines, draw the charts
+python train.py                  # ridge, forest, boosting (several minutes)
+python neural_net.py             # PyTorch network (several minutes)
+python ranges.py                 # 90% and 80% prediction ranges
+python report.py                 # scoreboard and chart
+python predict_t4.py             # T4 predictions
 python verify_against_logs.py    # optional: compare 120 rows with the raw MLPerf logs
 ```
 
@@ -24,11 +29,13 @@ python verify_against_logs.py    # optional: compare 120 rows with the raw MLPer
 | `sql/03_checks.sql` | The 10 checks |
 | `sql/04_baselines.sql` | Three simple predictions, each blind to the GPU it predicts |
 | `explore/`, `explore.py`, `charts/` | Stage 2: five SQL questions and three charts |
+| `features.py`, `train.py`, `neural_net.py`, `ranges.py`, `report.py` | Stages 3 and 4 |
+| `predict_t4.py`, `data/t4_predictions.csv` | T4 predictions, committed before benchmarking |
 | `data/clean_results.csv` | The clean table: one row per real benchmark run |
 | `data/gpu_specs.csv` | Specs for 24 GPUs, with a source URL for every value |
 | `data/gpu_aliases.csv`, `data/model_specs.csv` | Standard GPU names; model sizes with sources |
 | `data/label_fixes.csv` | Four precision labels shown to be wrong, with evidence |
-| `notebooks/01_kaggle_t4_check.ipynb` | Tests what a free Kaggle T4 can run |
+| `notebooks/` | Kaggle: what a T4 can run; then memory bandwidth and the real benchmarks |
 
 ## From raw to clean
 
@@ -40,6 +47,25 @@ python verify_against_logs.py    # optional: compare 120 rows with the raw MLPer
 | Run on a CPU, no GPU | −36 |
 | More than one GPU type in the system | −12 |
 | **Clean rows** (23 GPU types, 10 models) | **878** |
+
+## Results on GPUs the model has never seen
+
+Each GPU is held out completely, and settings are tuned only on the other GPUs. Scored on the same 867 rows.
+
+| Method | Median error | Median GPU's error | Median error, random split |
+|---|---:|---:|---:|
+| Typical speed for that model | 42.1% | 55.0% | |
+| Formula, one constant per model | 17.1% | 20.6% | |
+| Ridge | 24.9% | 25.2% | 17.3% |
+| Neural network (PyTorch) | 20.1% | 20.5% | |
+| Gradient boosting | 14.7% | **18.6%** | 4.7% |
+| Random forest | **13.6%** | 23.9% | **2.5%** |
+
+![Model comparison](charts/4_model_comparison.png)
+
+- **Random splitting hides a 5.4x accuracy gap** (2.5% against 13.6%), because most rows have a near-copy in the training set.
+- **The forest's lead over the formula is not certain.** It wins by 3.5 points, but the 90% interval, found by redrawing the GPUs, is -2.2 to 7.8.
+- **Prediction ranges:** the 90% range covers 99.2% of rows (93.1% averaged over GPUs) but is wide, typically x or / 4.6. The 80% range is x or / 1.7 and covers 85.6% of rows (82.7% over GPUs).
 
 ## Baselines to beat
 
