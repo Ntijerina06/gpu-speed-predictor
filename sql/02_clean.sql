@@ -1,12 +1,8 @@
--- Turn raw_results into one row per real benchmark run.
--- Nothing disappears silently: token_rows keeps every row, with a status saying why it stayed or went.
-
 CREATE OR REPLACE TABLE gpu_specs   AS FROM read_csv('data/gpu_specs.csv',   header = true);
 CREATE OR REPLACE TABLE model_specs AS FROM read_csv('data/model_specs.csv', header = true);
 CREATE OR REPLACE TABLE gpu_aliases AS FROM read_csv('data/gpu_aliases.csv', header = true);
 CREATE OR REPLACE TABLE label_fixes AS FROM read_csv('data/label_fixes.csv', header = true);
 
--- 1. Tokens/s rows only, with plain names and types.
 CREATE OR REPLACE TEMP TABLE typed AS
 SELECT
     version             AS round,
@@ -28,14 +24,12 @@ SELECT
 FROM raw_results
 WHERE Performance_Units = 'Tokens/s';
 
--- 2. Give every GPU, model, scenario and precision one standard name.
 CREATE OR REPLACE TEMP TABLE named AS
 SELECT
     t.*,
     a.gpu_id,
     a.hw_note,
 
-    -- What really ran. Some open-division rows run a different model from the benchmark they are filed under.
     CASE
         WHEN used_model ILIKE '%pruned%' OR used_model ILIKE '%finetuned%' THEN 'llama3.1-405b-pruned'
         WHEN used_model ILIKE '%405b%'                                     THEN 'llama3.1-405b'
@@ -46,31 +40,25 @@ SELECT
         WHEN used_model IN ('mixtral-8x7b', 'deepseek-r1', 'deepseek-v3', 'gpt-oss-120b') THEN used_model
     END AS model_id,
 
-    -- Names without the accuracy tier (-99, -99.9) or the v5.0 "-interactive" tag.
     regexp_replace(used_model,    '-interactive|-99(\.9)?$', '', 'g') AS variant,
     regexp_replace(benchmark_raw, '-interactive|-99(\.9)?$', '', 'g') AS workload,
 
-    -- v5.0 filed Interactive runs as a separate model under the Server scenario.
     CASE WHEN benchmark_raw LIKE '%interactive%' AND scenario_raw = 'Server'
          THEN 'Interactive' ELSE scenario_raw END AS scenario,
 
     CASE
-        WHEN used_model ILIKE '%fp8%'               THEN 'fp8'  -- the model's own name beats the label
-        WHEN f.result_id IS NOT NULL                THEN f.dtype_fixed  -- label shown to be wrong: label_fixes.csv
-        WHEN lower(dtype_raw) IN ('dummy', 'unset') THEN NULL   -- never reported
+        WHEN used_model ILIKE '%fp8%'               THEN 'fp8'
+        WHEN f.result_id IS NOT NULL                THEN f.dtype_fixed
+        WHEN lower(dtype_raw) IN ('dummy', 'unset') THEN NULL
         ELSE lower(dtype_raw)
     END AS dtype,
 
-    -- GPUs = cards per node x nodes x GPUs per card, in every round.
-    -- "(x87)" at the end of a name wins, because that cluster's last node was not full.
     COALESCE(TRY_CAST(regexp_extract(accelerator_raw, '\(x(\d+)\)$', 1) AS INTEGER),
              cards_per_node * nodes) * gpus_per_card AS n_gpus
 FROM typed t
 LEFT JOIN gpu_aliases a USING (accelerator_raw)
 LEFT JOIN label_fixes f USING (result_id, dtype_raw);
 
--- 3. Mark what to drop. One system often files the same run several times: once per accuracy
---    tier, and (in v5.0) once more as "interactive Offline". Keep one copy, strictest tier first.
 CREATE OR REPLACE TABLE token_rows AS
 WITH grouped AS (
     SELECT *,
@@ -90,7 +78,6 @@ SELECT *,
     END AS status
 FROM grouped;
 
--- 4. The table every later stage uses.
 CREATE OR REPLACE TABLE clean_results AS
 WITH sized AS (
     SELECT *,
@@ -98,8 +85,8 @@ WITH sized AS (
              WHEN dtype IN ('fp8', 'int8')           THEN 8
              WHEN dtype IN ('fp16', 'bfloat16')      THEN 16
              WHEN dtype = 'fp32'                     THEN 32 END AS weight_bits,
-        params_b * weight_bits / 8          AS weights_gb,   -- weights only, so a lower bound
-        weights_gb / (memory_gb * n_gpus)   AS memory_used   -- share of all GPU memory in the system
+        params_b * weight_bits / 8          AS weights_gb,
+        weights_gb / (memory_gb * n_gpus)   AS memory_used
     FROM token_rows
     JOIN gpu_specs   USING (gpu_id)
     JOIN model_specs USING (model_id)
@@ -124,8 +111,6 @@ SELECT
 FROM sized
 ORDER BY round, result_id, model_id, scenario;
 
--- 5. Eight v5.1 rows are labelled Queries/s, but all eight logs show the number is tokens/s.
---    The project rule is "Tokens/s rows only", so they stay out. This view keeps them in sight.
 CREATE OR REPLACE VIEW mislabelled_rows AS
 SELECT ID, Submitter, Accelerator, "a#", UsedModel, Scenario, Performance_Result, Performance_Units
 FROM raw_results

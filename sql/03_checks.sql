@@ -1,4 +1,3 @@
--- Each check counts bad rows, so 0 means pass. build.py stops if any check fails.
 CREATE OR REPLACE TABLE checks AS
 
 SELECT 'no Tokens/s row went missing' AS check_name,
@@ -29,7 +28,6 @@ WHERE (memory_gb     IS NOT NULL AND memory_url    IS NULL)
    OR (fp16_tflops   IS NOT NULL AND fp16_url      IS NULL)
    OR (watts         IS NOT NULL AND watts_url     IS NULL)
 UNION ALL
--- If a dual card really holds two B60s, its per-GPU speed should match a single B60.
 SELECT 'dual B60 matches single B60 within 10%', count(*) FROM (
     SELECT median(tokens_per_s_per_gpu) FILTER (hw_note IS NOT NULL)
          / median(tokens_per_s_per_gpu) FILTER (hw_note IS NULL) AS ratio

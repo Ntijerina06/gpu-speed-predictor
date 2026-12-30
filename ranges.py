@@ -1,14 +1,9 @@
-"""Stage 4b: 90% prediction ranges for unseen GPUs, by conformal prediction.   python ranges.py
-
-To judge GPU A, take each other GPU B, train without A or B, and see how far off B was.
-The range for A is wide enough to cover 90% of those misses. A is never used to set its own range.
-"""
 import itertools
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
 from features import Inputs, load
 
-SETTINGS = dict(n_estimators=100, min_samples_leaf=1, max_features=0.33, random_state=0)   # train.py's usual choice
+SETTINGS = dict(n_estimators=100, min_samples_leaf=1, max_features=0.33, random_state=0)
 
 def forest(train, tests):
     inputs = Inputs().fit(train)
@@ -16,7 +11,6 @@ def forest(train, tests):
     return [model.predict(inputs.table(t)) + inputs.formula(t) for t in tests]
 
 def half_width(misses_by_gpu, level=0.9):
-    """Each GPU gets one equal vote. One extra vote counts as 'infinitely wrong', for the GPU we haven't seen."""
     votes = len(misses_by_gpu) + 1
     pairs = sorted((m, 1 / (votes * len(misses))) for misses in misses_by_gpu for m in misses)
     total = np.cumsum([w for _, w in pairs])
@@ -25,7 +19,7 @@ def half_width(misses_by_gpu, level=0.9):
 if __name__ == "__main__":
     df = load()
     rows = {g: df[df.gpu_id == g] for g in df.gpu_id.unique()}
-    misses = {g: {} for g in rows}                          # misses[A][B]: how wrong B was, trained without A and B
+    misses = {g: {} for g in rows}
     for a, b in itertools.combinations(rows, 2):
         train = df[~df.gpu_id.isin([a, b])]
         for test, other, p in zip((a, b), (b, a), forest(train, [rows[a], rows[b]])):

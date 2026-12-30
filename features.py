@@ -1,4 +1,3 @@
-"""Turn clean_results into model inputs. Everything learned from data is learned from training rows only."""
 import duckdb
 import numpy as np
 
@@ -15,7 +14,6 @@ def load():
     return con.execute("""
         SELECT b.row_id, c.gpu_id, c.model_id, c.scenario, c.submitter, g.architecture,
                log2(bandwidth_gbs) AS log_bandwidth, log2(fp16_tflops) AS log_fp16, log2(memory_gb) AS log_memory,
-               -- the pruned 405B has no published size, so use the unpruned size as a stand-in
                log2(coalesce(params_b, 405)) AS log_params, log2(coalesce(active_params_b, 405)) AS log_active,
                log2(weight_bits) AS log_bits, log2(c.n_gpus) AS log_gpus,
                CASE c.round WHEN 'v5.0' THEN 0 WHEN 'v5.1' THEN 1 ELSE 2 END AS round_no,
@@ -26,14 +24,12 @@ def load():
         ORDER BY row_id""").df()
 
 class Inputs:
-    """Fills missing values and builds the number table. fit() only ever sees training rows."""
     def fit(self, df):
         self.bits = df.log_bits.median()
         self.fp16_per_bandwidth = (df.log_fp16 - df.log_bandwidth).median()
         return self
 
     def formula(self, df):
-        """The Stage 2 formula: geometric mean of the memory limit and the compute limit, in log2."""
         bits = df.log_bits.fillna(self.bits)
         fp16 = df.log_fp16.fillna(df.log_bandwidth + self.fp16_per_bandwidth)
         return (0.5 * (df.log_bandwidth - df.log_active - bits + 3)
@@ -43,7 +39,6 @@ class Inputs:
         d = df.copy()
         d["log_bits"] = d.log_bits.fillna(self.bits)
         d["log_fp16"] = d.log_fp16.fillna(d.log_bandwidth + self.fp16_per_bandwidth)
-        # how many GPUs the weights must be spread over (0 = fits on one)
         d["log_split"] = (d.log_params + d.log_bits - 3 - d.log_memory).clip(lower=0)
         labels = [(d[col] == value).astype(float) for col, values in LABELS.items() for value in values]
         return np.column_stack([d[NUMBERS].to_numpy(float), *labels, self.formula(df)])

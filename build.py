@@ -1,10 +1,8 @@
-"""Rebuild the whole Stage 1 database:  python build.py"""
 import hashlib, pathlib, urllib.request
 import duckdb
 
 RAW = pathlib.Path("data/raw")
 URL = "https://raw.githubusercontent.com/mlcommons/inference_results_{}/main/summary_results.json"
-# Fingerprints of the files used here. If MLCommons edits a file, we find out.
 SHA256 = {
     "v5.0": "5a9edf18b4272a85eaac8e15a96680b1562dee73d2fdae95efdfcd29ca63e570",
     "v5.1": "68c19b46cf5a87f535beae81154d61c3d981fe850ae3d09af530c769b6e0cc68",

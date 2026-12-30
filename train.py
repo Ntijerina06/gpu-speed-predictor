@@ -1,7 +1,3 @@
-"""Stage 3: ridge, random forest and gradient boosting on unseen GPUs.   python train.py
-
-Every score comes from rows the model never saw. Settings are chosen inside the training rows only.
-"""
 import itertools, json
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
@@ -20,18 +16,15 @@ MODELS = {
 }
 
 def split_rows(splitter, df):
-    """Random splits ignore which GPU a row came from; the others keep each GPU together."""
     return splitter.split(df) if isinstance(splitter, KFold) else splitter.split(df, groups=df.gpu_id)
 
 def fit_predict(make, settings, target, train, test):
-    """target 'speed' learns speed itself; 'gap' learns how far speed sits from the formula."""
     inputs = Inputs().fit(train)
     offset = inputs.formula if target == "gap" else (lambda df: 0)
     model = make(**settings).fit(inputs.table(train), train.log2_speed - offset(train))
     return model.predict(inputs.table(test)) + offset(test)
 
 def tune(make, grid, train, splitter):
-    """Best settings by average error in log2 units, with every GPU counting equally."""
     best = None
     for target, *values in itertools.product(["speed", "gap"], *grid.values()):
         settings = dict(zip(grid, values))

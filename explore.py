@@ -1,4 +1,3 @@
-"""Stage 2: answer five questions with SQL, score the baselines, draw three charts.   python explore.py"""
 from pathlib import Path
 import duckdb
 import matplotlib.pyplot as plt
@@ -6,12 +5,19 @@ import matplotlib.pyplot as plt
 con = duckdb.connect("mlperf.duckdb", read_only=True)
 plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "font.size": 10, "savefig.dpi": 160})
 
+QUESTIONS = {
+    "1_fastest_gpu": "Q1. Which GPU is fastest per GPU for each model, running flat out (Offline)?",
+    "2_latency_cost": "Q2. How much speed is lost to a response-time limit? Compares runs on the same system and software.",
+    "3_software_gains": "Q3. Did the same GPU get faster from one MLPerf round to the next? The chip didn't change, so most of a gain should be software.",
+    "4_speed_per_watt": "Q4. Which GPUs do the most work per watt on Llama 2 70B? Watts are rated maximums, not measured.",
+    "5_vendor_noise": "Q5. Same GPU, model, scenario, precision and round, different vendor: how much do results differ?",
+}
+
 for path in sorted(Path("explore").glob("*.sql")):
     query = path.read_text()
-    print(query.splitlines()[0].removeprefix("-- "))
+    print(QUESTIONS[path.stem])
     print(con.sql(query))
 
-# Compare all three only on rows where all three exist.
 SCORED = "FROM baselines WHERE scaled_log2 IS NOT NULL AND formula_log2 IS NOT NULL"
 print("Baseline scores: percent error on GPUs the baseline has not seen")
 print(con.sql(f"""
@@ -23,8 +29,7 @@ print(con.sql(f"""
            (SELECT round(median(e), 1) FROM per_gpu p WHERE p.baseline = long.baseline) AS median_gpu_error_pct
     FROM long GROUP BY ALL ORDER BY median_error_pct"""))
 
-# Chart 1: does memory bandwidth explain speed?
-LABEL_POSITION = {   # nudge crowded labels: x, y, side
+LABEL_POSITION = {
     ("GB300", 4): (7, 2, "left"), ("B300-SXM-270GB", 4): (-7, 2, "right"), ("B200-SXM-180GB", 4): (-7, -7, "right"),
     ("GB200", 4): (7, 3, "left"), ("MI355X", 4): (7, -6, "left"), ("H100-SXM-80GB", 8): (-7, -1, "right"),
     ("H200-SXM-141GB", 8): (-7, 3, "right"), ("GH200-144GB", 8): (0, 8, "center"),
@@ -49,7 +54,6 @@ ax.set_yticks([500, 1000, 2000, 5000, 10000], ["500", "1,000", "2,000", "5,000",
 ax.legend(frameon=False)
 fig.tight_layout(); fig.savefig("charts/1_speed_vs_bandwidth.png"); plt.close(fig)
 
-# Chart 2: the cost of a response-time limit (question 2).
 rows = con.sql(Path("explore/2_latency_cost.sql").read_text()).fetchall()
 rows.sort(key=lambda r: r[3])
 fig, ax = plt.subplots(figsize=(8, 4.8))
@@ -61,7 +65,6 @@ ax.set(xlim=(0, 110), xlabel="Speed as a share of Offline speed on the same syst
        title="Fast-response limits cost big models the most speed")
 fig.tight_layout(); fig.savefig("charts/2_latency_cost.png"); plt.close(fig)
 
-# Chart 3: how wrong are the baselines on each unseen GPU?
 rows = con.execute(f"""SELECT gpu_id, count(*), median(typical_error_pct), median(scaled_error_pct)
                        {SCORED} GROUP BY 1 ORDER BY median(scaled_error_pct) DESC""").fetchall()
 fig, ax = plt.subplots(figsize=(8, 7))

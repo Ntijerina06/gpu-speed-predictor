@@ -1,4 +1,3 @@
-"""Stages 3-4: one honest scoreboard and the headline chart.   python report.py"""
 import json
 import matplotlib.pyplot as plt
 import numpy as np
@@ -6,7 +5,7 @@ import pandas as pd
 from features import pct_error
 
 df = pd.read_csv("data/predictions_trees.csv").merge(pd.read_csv("data/predictions_nn.csv"), on="row_id")
-same = df[df.scaled_log2.notna()].copy()          # the 867 rows every method can score
+same = df[df.scaled_log2.notna()].copy()
 METHODS = {"Typical speed for that model": "typical_log2", "Formula, one constant per model": "scaled_log2",
            "Ridge": "ridge|unseen_gpu", "Neural network (PyTorch)": "neural net|unseen_gpu",
            "Gradient boosting": "gradient boosting|unseen_gpu", "Random forest": "random forest|unseen_gpu"}
@@ -16,7 +15,6 @@ table["random split %"] = [None, None] + [np.median(pct_error(same[f"{m}|random"
                            for m in ["ridge", "neural net", "gradient boosting", "random forest"]]
 print(table.round(1).to_string())
 
-# Would the win over the formula survive a different set of GPUs? Redraw the GPUs 2,000 times.
 rng, groups = np.random.default_rng(0), [g.to_numpy() for _, g in errors[["Random forest", "Formula, one constant per model"]].groupby(same.gpu_id)]
 gaps = []
 for _ in range(2000):

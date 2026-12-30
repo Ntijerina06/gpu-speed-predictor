@@ -1,4 +1,3 @@
-"""Stage 4a: a small PyTorch network on the same unseen-GPU folds as train.py.   python neural_net.py"""
 import itertools
 import numpy as np
 import pandas as pd
@@ -12,12 +11,12 @@ def fit_predict(train, test, target, weight_decay, seeds):
     inputs = Inputs().fit(train)
     offset = inputs.formula if target == "gap" else (lambda df: np.zeros(len(df)))
     x, y = inputs.table(train), (train.log2_speed - offset(train)).to_numpy()
-    mean, std = x.mean(0), x.std(0) + 1e-6          # scaling learned from training rows only
+    mean, std = x.mean(0), x.std(0) + 1e-6
     to_tensor = lambda a: torch.tensor(a, dtype=torch.float32)
     x_train, x_test = to_tensor((x - mean) / std), to_tensor((inputs.table(test) - mean) / std).clamp(-4, 4)
     y_train = to_tensor((y - y.mean()) / y.std())
     predictions = []
-    for seed in range(seeds):                       # average several networks, because one is noisy
+    for seed in range(seeds):
         torch.manual_seed(seed)
         net = torch.nn.Sequential(torch.nn.Linear(x.shape[1], 64), torch.nn.ReLU(), torch.nn.Dropout(0.1),
                                   torch.nn.Linear(64, 32), torch.nn.ReLU(), torch.nn.Linear(32, 1))

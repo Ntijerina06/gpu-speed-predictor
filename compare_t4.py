@@ -1,4 +1,3 @@
-"""Stage 6b: score the locked predictions against the real T4.   python compare_t4.py"""
 import duckdb
 import matplotlib.pyplot as plt
 

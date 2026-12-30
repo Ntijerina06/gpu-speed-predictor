@@ -1,5 +1,3 @@
--- Q5. Same GPU, model, scenario, precision and round, different vendor: how much do results differ?
--- This is the noise floor. No model can reliably predict better than this.
 WITH setups AS (
     SELECT *, median(tokens_per_s_per_gpu) OVER setup AS typical
 

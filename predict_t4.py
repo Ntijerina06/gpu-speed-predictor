@@ -1,4 +1,3 @@
-"""Stage 6a: predict T4 speeds BEFORE benchmarking. Commit the output first.   python predict_t4.py"""
 import duckdb
 import numpy as np
 import pandas as pd
@@ -6,7 +5,6 @@ from sklearn.model_selection import LeaveOneGroupOut
 from features import load
 from ranges import forest, half_width
 
-# name, model in training data (if any), billions of parameters, bits per weight
 SETUPS = [("Qwen/Qwen2.5-1.5B-Instruct", None, 1.54, 16), ("Qwen/Qwen2.5-3B-Instruct", None, 3.09, 16),
           ("Qwen/Qwen2.5-7B-Instruct-AWQ", None, 7.61, 4), ("hugging-quants/Meta-Llama-3.1-8B-Instruct-AWQ-INT4", "llama3.1-8b", 8.0, 4)]
 bandwidth, fp16, memory = duckdb.sql("SELECT bandwidth_gbs, fp16_tflops, memory_gb FROM 'data/gpu_specs.csv' WHERE gpu_id = 'T4'").fetchall()[0]
@@ -18,7 +16,7 @@ new = pd.DataFrame([{"setup": name, "model_id": known or "not in training data",
                      "log_gpus": 0.0, "round_no": 2, "is_open": 1} for name, known, size, bits in SETUPS])
 new["predicted"] = forest(train, [new])[0]
 
-misses = []                                            # how wrong the forest was on each unseen GPU
+misses = []
 for a, b in LeaveOneGroupOut().split(train, groups=train.gpu_id):
     misses.append(np.abs(forest(train.iloc[a], [train.iloc[b]])[0] - train.log2_speed.iloc[b].to_numpy()))
 for level in (80, 90):

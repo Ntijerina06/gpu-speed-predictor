@@ -1,4 +1,3 @@
-"""Small demo: pick a GPU and a model, get a predicted speed.   streamlit run app.py"""
 import duckdb
 import numpy as np
 import pandas as pd

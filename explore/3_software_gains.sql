@@ -1,4 +1,3 @@
--- Q3. Did the same GPU get faster from one MLPerf round to the next? The chip didn't change, so most of a gain should be software.
 WITH per_round AS (
     SELECT gpu_id, model_id, scenario, dtype, round,
            median(tokens_per_s_per_gpu) AS speed, count(*) AS n_rows
